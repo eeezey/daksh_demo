@@ -1,0 +1,568 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delivery Route Calculator · TSP with Time Windows</title>
+<style>
+  :root {
+    --maroon: #630031;
+    --orange: #e5751f;
+    --bg: #f6f4f2;
+    --card: #ffffff;
+    --text: #222222;
+    --muted: #6b6b6b;
+    --line: #e3dfdc;
+    --ok: #2e7d32;
+    --bad: #c62828;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+
+  header { background: var(--maroon); color: #fff; border-bottom: 4px solid var(--orange); padding: 18px 0; }
+  header h1 { margin: 0; font-size: 22px; font-weight: 700; }
+  header p { margin: 2px 0 0; font-size: 14px; opacity: .8; }
+
+  main { padding: 20px 0 40px; }
+  .grid { display: grid; grid-template-columns: 380px 1fr; gap: 16px; align-items: start; }
+  .grid + .grid { margin-top: 16px; grid-template-columns: 1fr 1fr; }
+  @media (max-width: 820px) { .grid, .grid + .grid { grid-template-columns: 1fr; } }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 16px; min-width: 0; }
+  h2 { font-size: 15px; margin: 0 0 10px; color: var(--maroon); }
+  h2:not(:first-child) { margin-top: 20px; }
+
+  /* example buttons */
+  .examples { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+  .examples button { flex: 1; padding: 7px 0; border: 1px solid var(--line); background: #fff; border-radius: 6px; font: inherit; font-size: 14px; cursor: pointer; }
+  .examples button.active { background: var(--maroon); border-color: var(--maroon); color: #fff; }
+
+  /* tables */
+  table { border-collapse: collapse; width: 100%; }
+  th, td { padding: 5px 6px; text-align: center; font-size: 14px; }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; }
+  td:first-child, th:first-child { text-align: left; }
+  .list td { border-top: 1px solid var(--line); }
+  input[type=number] { width: 58px; padding: 5px; border: 1px solid var(--line); border-radius: 5px; font: inherit; text-align: center; }
+  input[type=number]:focus { outline: 2px solid var(--orange); outline-offset: -1px; }
+  input.invalid { border-color: var(--bad); background: #fdecec; }
+  .matrix input { width: 48px; }
+  .matrix .diag { color: #bbb; }
+  .remove { border: 0; background: none; color: var(--muted); font-size: 18px; cursor: pointer; }
+  .remove:hover { color: var(--bad); }
+  .link { border: 0; background: none; color: var(--orange); font: inherit; font-weight: 600; cursor: pointer; padding: 6px 0; }
+  .link:disabled { color: #bbb; cursor: default; }
+
+  .error { color: var(--bad); font-size: 13.5px; margin: 12px 0 0; }
+  .primary { width: 100%; margin-top: 14px; padding: 11px; border: 0; border-radius: 6px; background: var(--orange); color: #fff; font: inherit; font-weight: 700; font-size: 16px; cursor: pointer; }
+  .primary:hover { background: #cf6516; }
+  .primary:disabled { background: #ccc; cursor: default; }
+
+  /* results */
+  #results.stale { opacity: .45; }
+  .label { font-size: 13px; color: var(--muted); }
+  .route { font-size: 26px; font-weight: 700; color: var(--maroon); margin: 0 0 12px; }
+  .route.none { color: var(--bad); }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .stat { background: var(--bg); border-radius: 6px; padding: 8px 10px; }
+  .stat b { display: block; font-size: 22px; }
+  .stat span { font-size: 12.5px; color: var(--muted); }
+  @media (max-width: 500px) { .stats { grid-template-columns: repeat(2, 1fr); } .route { font-size: 21px; } }
+  .viewing { margin: 16px 0 0; font-size: 14px; }
+  .viewing button { margin-left: 6px; }
+  svg { display: block; width: 100%; height: auto; }
+  #graph { max-width: 380px; margin: 4px auto 0; }
+  .ok { color: var(--ok); font-weight: 600; }
+  .bad { color: var(--bad); font-weight: 600; }
+  .orders tbody tr { cursor: pointer; }
+  .orders tbody tr:hover { background: #faf6f3; }
+  .orders tr.selected { background: #fbeee3; }
+  .tag { font-size: 11px; font-weight: 700; color: #fff; background: var(--orange); border-radius: 3px; padding: 1px 5px; margin-left: 6px; }
+
+  /* route animation */
+  .route-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 2.4s ease-in-out forwards; }
+  .fade { opacity: 0; animation: fade .3s forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  @keyframes fade { to { opacity: 1; } }
+
+  /* search steps */
+  .controls { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+  .controls button { padding: 5px 14px; border: 1px solid var(--line); background: #fff; border-radius: 5px; font: inherit; font-size: 14px; cursor: pointer; }
+  .controls button.play { background: var(--maroon); border-color: var(--maroon); color: #fff; }
+  .step { font-size: 14px; min-height: 42px; margin: 6px 0 0; }
+  .counts { font-size: 14px; color: var(--muted); }
+  .counts b { color: var(--text); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1>Traveling Salesman Problem with Time Windows</h1>
+    <p>Delivery route calculator · MATH 3134 · Daksh Sachdev</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="grid">
+    <!-- Inputs -->
+    <section class="card">
+      <div class="examples" id="examples">
+        <button data-example="original">Original</button>
+        <button data-example="strict">Strict</button>
+        <button data-example="flexible">Flexible</button>
+        <button data-example="custom">Custom</button>
+      </div>
+
+      <h2>Delivery windows (minutes)</h2>
+      <table class="list">
+        <thead><tr><th>Customer</th><th>Opens</th><th>Closes</th><th></th></tr></thead>
+        <tbody id="customers"></tbody>
+      </table>
+      <button class="link" id="add">+ Add customer</button>
+
+      <h2>Travel times (minutes)</h2>
+      <table class="matrix" id="matrix"></table>
+
+      <p class="error" id="error" hidden></p>
+      <button class="primary" id="solve">Find best route</button>
+    </section>
+
+    <!-- Results -->
+    <section class="card" id="results"></section>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <h2>All possible orders</h2>
+      <table class="orders list" id="orders"></table>
+    </section>
+
+    <section class="card">
+      <h2>Search steps</h2>
+      <div class="controls">
+        <button class="play" id="play">Play</button>
+        <button id="next">Next</button>
+        <span class="counts" id="stepCount"></span>
+      </div>
+      <div id="tree"></div>
+      <p class="step" id="stepText"></p>
+      <p class="counts" id="pruneCount"></p>
+    </section>
+  </div>
+</main>
+
+<script>
+"use strict";
+
+/* ---------- Data ---------- */
+
+const NAMES = "ABCDEF";
+const MAX_CUSTOMERS = 6;
+const PAPER_TIMES = [
+  [0, 2, 5, 6],
+  [2, 0, 4, 6],
+  [5, 4, 0, 2],
+  [6, 6, 2, 0],
+];
+const EXAMPLES = {
+  original: { windows: [[2, 5], [11, 15], [6, 8]], times: PAPER_TIMES },
+  strict:   { windows: [[2, 5], [11, 15], [6, 7]], times: PAPER_TIMES },
+  flexible: { windows: [[2, 5], [6, 15],  [6, 13]], times: PAPER_TIMES },
+};
+
+let problem = null;     // { windows: [[open, close], ...], times: matrix with W at index 0 }
+let result = null;      // output of solve()
+let viewedOrder = null; // order shown on the graph (null = best)
+
+const $ = (selector) => document.querySelector(selector);
+const vertexName = (v) => (v === 0 ? "W" : NAMES[v - 1]);
+const orderName = (order) => order.map((c) => NAMES[c]).join("");
+const routeName = (order) => ["W", ...order.map((c) => NAMES[c]), "W"].join(" → ");
+const factorial = (k) => (k <= 1 ? 1 : k * factorial(k - 1));
+
+/* ---------- Mathematics ---------- */
+
+// All orders of customers 0..n-1 (n! of them).
+function permutations(n) {
+  const result = [];
+  const build = (order) => {
+    if (order.length === n) { result.push(order); return; }
+    for (let c = 0; c < n; c++) if (!order.includes(c)) build([...order, c]);
+  };
+  build([]);
+  return result;
+}
+
+// Arrival t = previous start + travel; start T = max(t, open); wait = T - t; feasible if T <= close.
+function schedule(order) {
+  const stops = [];
+  let time = 0, at = 0, driving = 0;
+  for (const c of order) {
+    const travel = problem.times[at][c + 1];
+    const arrive = time + travel;
+    const [open, close] = problem.windows[c];
+    const start = Math.max(arrive, open);
+    stops.push({ customer: c, arrive, open, close, wait: start - arrive, start, onTime: start <= close });
+    driving += travel;
+    time = start;
+    at = c + 1;
+  }
+  const back = problem.times[at][0];
+  driving += back;
+  return {
+    order,
+    stops,
+    driving,
+    waiting: stops.reduce((sum, s) => sum + s.wait, 0),
+    total: time + back,
+    feasible: stops.every((s) => s.onTime),
+    late: stops.filter((s) => !s.onTime).map((s) => NAMES[s.customer]),
+  };
+}
+
+const isBetter = (a, b) => !b || a.driving < b.driving || (a.driving === b.driving && a.total < b.total);
+
+// Method 1: check every order, keep the feasible one with least driving time.
+function solve() {
+  const all = permutations(problem.windows.length).map(schedule);
+  let best = null;
+  for (const route of all) if (route.feasible && isBetter(route, best)) best = route;
+  return { all, best, feasibleCount: all.filter((r) => r.feasible).length, search: earlyElimination() };
+}
+
+// Method 2: build orders one stop at a time and stop as soon as a stop is late.
+function earlyElimination() {
+  const n = problem.windows.length;
+  const steps = [];
+  let built = 0, skipped = 0;
+  const extend = (prefix, time, at) => {
+    for (let c = 0; c < n; c++) {
+      if (prefix.includes(c)) continue;
+      const order = [...prefix, c];
+      const arrive = time + problem.times[at][c + 1];
+      const [open, close] = problem.windows[c];
+      const start = Math.max(arrive, open);
+      const onTime = start <= close;
+      const complete = order.length === n;
+      const cut = !onTime && !complete ? factorial(n - order.length) : 0;
+      if (complete) built++;
+      skipped += cut;
+      steps.push({ order, arrive, start, close, onTime, complete, cut, built, skipped });
+      if (onTime && !complete) extend(order, start, c + 1);
+    }
+  };
+  extend([], 0, 0);
+  return { steps, built, skipped };
+}
+
+/* ---------- Inputs ---------- */
+
+function loadExample(name) {
+  if (name !== "custom") problem = structuredClone(EXAMPLES[name]);
+  setExample(name);
+  renderInputs();
+  run();
+}
+
+function setExample(name) {
+  document.querySelectorAll("#examples button").forEach((b) => b.classList.toggle("active", b.dataset.example === name));
+}
+
+function renderInputs() {
+  const n = problem.windows.length;
+  $("#customers").innerHTML = problem.windows.map(([open, close], c) => `
+    <tr>
+      <td><b>${NAMES[c]}</b></td>
+      <td><input type="number" min="0" data-window="${c},0" value="${open}"></td>
+      <td><input type="number" min="0" data-window="${c},1" value="${close}"></td>
+      <td>${n > 2 ? `<button class="remove" data-remove="${c}" title="Remove">×</button>` : ""}</td>
+    </tr>`).join("");
+  $("#add").disabled = n >= MAX_CUSTOMERS;
+
+  let html = `<tr><th></th>${[...Array(n + 1)].map((_, v) => `<th>${vertexName(v)}</th>`).join("")}</tr>`;
+  for (let r = 0; r <= n; r++) {
+    html += `<tr><th>${vertexName(r)}</th>`;
+    for (let c = 0; c <= n; c++) {
+      html += r === c
+        ? `<td class="diag">0</td>`
+        : `<td><input type="number" min="0" data-time="${r},${c}" value="${problem.times[r][c]}"></td>`;
+    }
+    html += "</tr>";
+  }
+  $("#matrix").innerHTML = html;
+}
+
+// Read every input into `problem`. Returns a list of error messages.
+function readInputs() {
+  const errors = new Set();
+  const read = (input) => {
+    const value = Number(input.value);
+    const valid = input.value.trim() !== "" && Number.isInteger(value) && value >= 0 && value <= 999;
+    input.classList.toggle("invalid", !valid);
+    if (!valid) errors.add("Use whole numbers from 0 to 999.");
+    return value;
+  };
+  document.querySelectorAll("[data-window]").forEach((input) => {
+    const [c, side] = input.dataset.window.split(",").map(Number);
+    problem.windows[c][side] = read(input);
+  });
+  problem.windows.forEach(([open, close], c) => {
+    if (open > close) {
+      errors.add(`${NAMES[c]} closes before it opens.`);
+      document.querySelectorAll(`[data-window^="${c},"]`).forEach((i) => i.classList.add("invalid"));
+    }
+  });
+  document.querySelectorAll("[data-time]").forEach((input) => {
+    const [r, c] = input.dataset.time.split(",").map(Number);
+    problem.times[r][c] = read(input);
+  });
+  return [...errors];
+}
+
+/* ---------- Output ---------- */
+
+function run() {
+  const errors = readInputs();
+  $("#error").hidden = errors.length === 0;
+  $("#error").textContent = errors.join(" ");
+  $("#solve").disabled = errors.length > 0;
+  if (errors.length) return;
+  result = solve();
+  viewedOrder = null;
+  $("#results").classList.remove("stale");
+  renderResults();
+  renderOrders();
+  resetSearch();
+}
+
+function viewedRoute() {
+  return result.all.find((r) => r.order.join() === (viewedOrder || []).join()) || result.best || result.all[0];
+}
+
+function renderResults() {
+  const { best, all, feasibleCount } = result;
+  const n = problem.windows.length;
+  const route = viewedRoute();
+  const isBest = best && route === best;
+
+  $("#results").innerHTML = `
+    <div class="label">Best route</div>
+    <div class="route ${best ? "" : "none"}">${best ? routeName(best.order) : "No feasible route"}</div>
+    <div class="stats">
+      <div class="stat"><b>${best ? best.driving : "–"}</b><span>min driving</span></div>
+      <div class="stat"><b>${best ? best.waiting : "–"}</b><span>min waiting</span></div>
+      <div class="stat"><b>${best ? best.total : "–"}</b><span>min total trip</span></div>
+      <div class="stat"><b>${feasibleCount} / ${all.length}</b><span>orders feasible (${n}! = ${all.length})</span></div>
+    </div>
+    <p class="viewing">
+      ${isBest ? "Showing the best route" : `Showing ${orderName(route.order)}: <span class="${route.feasible ? "ok" : "bad"}">${route.feasible ? "feasible" : "late at " + route.late.join(", ")}</span>`}
+      ${!isBest && best ? `<button class="link" id="showBest">Show best</button>` : ""}
+    </p>
+    <svg id="graph" viewBox="0 0 340 300"></svg>
+    <table class="list">
+      <thead><tr><th>Stop</th><th>Arrives</th><th>Window</th><th>Waits</th><th>Starts</th><th></th></tr></thead>
+      <tbody>
+        ${route.stops.map((s) => `
+          <tr><td><b>${NAMES[s.customer]}</b></td><td>${s.arrive}</td><td>${s.open}–${s.close}</td><td>${s.wait}</td><td>${s.start}</td>
+          <td class="${s.onTime ? "ok" : "bad"}">${s.onTime ? "On time" : "Late"}</td></tr>`).join("")}
+        <tr><td><b>W</b></td><td>${route.total}</td><td colspan="4" style="text-align:left;color:var(--muted)">back at warehouse</td></tr>
+      </tbody>
+    </table>`;
+  drawGraph(route);
+  const showBest = $("#showBest");
+  if (showBest) showBest.onclick = () => { viewedOrder = null; renderResults(); renderOrders(); };
+}
+
+function drawGraph(route) {
+  const n = problem.windows.length, count = n + 1, r = 18;
+  const points = [...Array(count)].map((_, k) => {
+    const angle = -Math.PI / 2 + (2 * Math.PI * k) / count;
+    return [170 + 115 * Math.cos(angle), 150 + 115 * Math.sin(angle)];
+  });
+  const path = [0, ...route.order.map((c) => c + 1), 0];
+  const color = route.feasible ? "#630031" : "#c62828";
+  let svg = "";
+
+  // all edges, light
+  for (let a = 0; a < count; a++) for (let b = a + 1; b < count; b++) {
+    const [x1, y1] = points[a], [x2, y2] = points[b];
+    svg += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#e6e1dd" stroke-width="1.5"/>`;
+  }
+  // route, drawn as one animated line with a moving truck
+  const d = "M" + path.map((v) => points[v].join(",")).join(" L");
+  svg += `<path class="route-line" d="${d}" pathLength="1" fill="none" stroke="${color}" stroke-width="3.5" stroke-linejoin="round"/>`;
+  // travel times on route edges
+  for (let k = 0; k + 1 < path.length; k++) {
+    const [x1, y1] = points[path[k]], [x2, y2] = points[path[k + 1]];
+    const delay = (2.4 * (k + 0.5)) / (path.length - 1);
+    svg += `<g class="fade" style="animation-delay:${delay}s"><circle cx="${(x1 + x2) / 2}" cy="${(y1 + y2) / 2}" r="11" fill="#e5751f"/>
+      <text x="${(x1 + x2) / 2}" y="${(y1 + y2) / 2 + 4}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">${problem.times[path[k]][path[k + 1]]}</text></g>`;
+  }
+  // truck moving along the route (drawn under the vertices)
+  svg += `<circle r="6" fill="#e5751f" stroke="#fff" stroke-width="2"><animateMotion dur="2.4s" fill="freeze" begin="indefinite" path="${d}" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines="0.42 0 0.58 1"/></circle>`;
+  // vertices
+  points.forEach(([x, y], v) => {
+    const late = v > 0 && route.late.includes(NAMES[v - 1]);
+    svg += `<circle cx="${x}" cy="${y}" r="${r}" fill="${v === 0 ? "#630031" : "#fff"}" stroke="${late ? "#c62828" : "#630031"}" stroke-width="2.5"/>
+      <text x="${x}" y="${y + 5}" text-anchor="middle" font-size="15" font-weight="700" fill="${v === 0 ? "#fff" : late ? "#c62828" : "#630031"}">${vertexName(v)}</text>`;
+  });
+  $("#graph").innerHTML = svg;
+  $("#graph animateMotion").beginElement();
+}
+
+function renderOrders() {
+  const current = viewedRoute();
+  $("#orders").innerHTML = `
+    <thead><tr><th>Order</th><th>Driving</th><th>Total</th><th>Result</th></tr></thead>
+    <tbody>${result.all.map((route) => `
+      <tr data-order="${route.order.join()}" class="${route === current ? "selected" : ""}">
+        <td><b>${orderName(route.order)}</b>${route === result.best ? '<span class="tag">BEST</span>' : ""}</td>
+        <td>${route.driving}</td><td>${route.total}</td>
+        <td class="${route.feasible ? "ok" : "bad"}">${route.feasible ? "Feasible" : "Late at " + route.late.join(", ")}</td>
+      </tr>`).join("")}</tbody>`;
+}
+
+/* ---------- Search animation ---------- */
+
+let stepIndex = 0;
+let timer = null;
+
+function resetSearch() {
+  stopPlaying();
+  stepIndex = result.search.steps.length - 1; // show the finished search first
+  renderStep();
+}
+
+function renderStep() {
+  const { steps } = result.search;
+  const n = problem.windows.length;
+  const step = steps[stepIndex];
+  const seen = new Map(steps.slice(0, stepIndex + 1).map((s) => [s.order.join(), s.onTime]));
+
+  $("#tree").innerHTML = n <= 4 ? drawTree(seen, step.order.join()) : `<p class="counts">Tree shown for up to 4 customers.</p>`;
+  $("#stepCount").textContent = `Step ${stepIndex + 1} of ${steps.length}`;
+
+  const path = "W → " + step.order.map((c) => NAMES[c]).join(" → ");
+  const last = NAMES[step.order[step.order.length - 1]];
+  let text = `<b>${path}</b>: ${last} starts at ${step.start}, closes at ${step.close}. `;
+  if (step.cut) text += `<span class="bad">Late. Skip ${step.cut} order${step.cut > 1 ? "s" : ""}</span> (${n} − ${step.order.length})! = ${step.cut}`;
+  else if (!step.onTime) text += `<span class="bad">Late.</span>`;
+  else if (step.complete) text += `<span class="ok">Feasible order.</span>`;
+  else text += `On time, keep going.`;
+  $("#stepText").innerHTML = text;
+  $("#pruneCount").innerHTML = `Orders built: <b>${step.built}</b> · Skipped early: <b>${step.skipped}</b> · Total: ${n}! = ${factorial(n)}`;
+}
+
+function drawTree(seen, currentKey) {
+  const n = problem.windows.length, leaves = factorial(n);
+  const rowH = n === 4 ? 20 : 30, colW = 70, height = leaves * rowH + 10, width = (n + 1) * colW + 50;
+  let lines = "", nodes = "";
+  const add = (prefix, top, px, py) => {
+    const span = factorial(n - prefix.length - 1);
+    [...Array(n).keys()].filter((c) => !prefix.includes(c)).forEach((c, j) => {
+      const order = [...prefix, c], key = order.join();
+      const x = 24 + order.length * colW, y = 5 + (top + j * span + span / 2) * rowH;
+      const state = seen.get(key);
+      const stroke = state === true ? "#2e7d32" : state === false ? "#c62828" : "#d8d2ce";
+      const fill = state === true ? "#e8f5e9" : state === false ? "#fdecec" : "#fff";
+      lines += `<line x1="${px}" y1="${py}" x2="${x}" y2="${y}" stroke="${state === undefined ? "#eeeae7" : "#c9c1bc"}"/>`;
+      nodes += `<circle cx="${x}" cy="${y}" r="${key === currentKey ? 12 : 10}" fill="${fill}" stroke="${key === currentKey ? "#e5751f" : stroke}" stroke-width="${key === currentKey ? 3 : 1.5}"/>
+        <text x="${x}" y="${y + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="${state === undefined ? "#c4bcb7" : stroke}">${NAMES[c]}</text>`;
+      if (order.length === n && state === true) nodes += `<text x="${x + 16}" y="${y + 4}" font-size="12" font-weight="700" fill="#2e7d32">${orderName(order)}</text>`;
+      if (order.length < n) add(order, top + j * span, x, y);
+    });
+  };
+  const rootY = 5 + (leaves * rowH) / 2;
+  add([], 0, 24, rootY);
+  return `<svg viewBox="0 0 ${width} ${height}" style="max-width:${width * 1.4}px">${lines}${nodes}
+    <circle cx="24" cy="${rootY}" r="11" fill="#630031"/><text x="24" y="${rootY + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">W</text></svg>`;
+}
+
+function stopPlaying() {
+  clearInterval(timer);
+  timer = null;
+  $("#play").textContent = "Play";
+}
+
+function play() {
+  if (timer) return stopPlaying();
+  const total = result.search.steps.length;
+  if (stepIndex >= total - 1) stepIndex = -1;
+  $("#play").textContent = "Pause";
+  timer = setInterval(() => {
+    if (stepIndex >= total - 1) return stopPlaying();
+    stepIndex++;
+    renderStep();
+  }, total > 40 ? 150 : 700);
+}
+
+/* ---------- Events ---------- */
+
+$("#examples").addEventListener("click", (e) => {
+  const button = e.target.closest("button");
+  if (button) loadExample(button.dataset.example);
+});
+
+document.addEventListener("input", (e) => {
+  const input = e.target;
+  if (input.dataset.time) {
+    const [r, c] = input.dataset.time.split(",");
+    $(`[data-time="${c},${r}"]`).value = input.value; // travel times are symmetric
+  }
+  if (input.dataset.time || input.dataset.window) {
+    setExample("custom");
+    const errors = readInputs();
+    $("#error").hidden = errors.length === 0;
+    $("#error").textContent = errors.join(" ");
+    $("#solve").disabled = errors.length > 0;
+    $("#results").classList.add("stale");
+  }
+});
+
+$("#customers").addEventListener("click", (e) => {
+  const button = e.target.closest("[data-remove]");
+  if (!button) return;
+  readInputs();
+  const c = Number(button.dataset.remove);
+  problem.windows.splice(c, 1);
+  problem.times.splice(c + 1, 1);
+  problem.times.forEach((row) => row.splice(c + 1, 1));
+  setExample("custom");
+  renderInputs();
+  run();
+});
+
+$("#add").addEventListener("click", () => {
+  readInputs();
+  const n = problem.windows.length;
+  problem.windows.push([0, 30]);
+  problem.times.forEach((row) => row.push(5));
+  problem.times.push([...Array(n + 2)].map((_, k) => (k === n + 1 ? 0 : 5)));
+  setExample("custom");
+  renderInputs();
+  run();
+});
+
+$("#solve").addEventListener("click", run);
+
+$("#orders").addEventListener("click", (e) => {
+  const row = e.target.closest("[data-order]");
+  if (!row) return;
+  viewedOrder = row.dataset.order.split(",").map(Number);
+  renderResults();
+  renderOrders();
+});
+
+$("#play").addEventListener("click", play);
+$("#next").addEventListener("click", () => {
+  stopPlaying();
+  stepIndex = (stepIndex + 1) % result.search.steps.length;
+  renderStep();
+});
+
+loadExample("original");
+</script>
+</body>
+</html>
