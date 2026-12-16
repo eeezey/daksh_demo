@@ -93,6 +93,39 @@
   .step { font-size: 14px; min-height: 42px; margin: 6px 0 0; }
   .counts { font-size: 14px; color: var(--muted); }
   .counts b { color: var(--text); }
+  /* Presentation tabs use the calculator's existing colors and card layout. */
+  main.wrap { padding-top:16px; padding-bottom:40px; }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:16px; }
+  .tabs button { flex:1; padding:9px 12px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--text); font:inherit; cursor:pointer; }
+  .tabs button.active { background:var(--maroon); color:white; border-color:var(--maroon); }
+  [hidden] { display:none !important; }
+  .lesson { max-width:850px; margin:0 auto; }
+  .lesson .card + .card { margin-top:12px; }
+  .lesson h2 { font-size:17px; }
+  .lesson h3 { font-size:15px; margin:14px 0 6px; }
+  .lesson p { margin:7px 0 10px; }
+  .lesson ol, .lesson ul { padding-left:23px; margin:8px 0; }
+  .lesson li { margin:3px 0; }
+  .lesson a { color:var(--maroon); }
+  .lesson .primary { width:auto; padding:9px 20px; font-size:14px; }
+  .lesson .formula { background:var(--bg); border-radius:6px; padding:10px 12px; margin:10px 0; font-size:15px; }
+  .lesson pre { background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:10px 12px; font:13px/1.6 ui-monospace,monospace; white-space:pre-wrap; overflow-wrap:anywhere; margin:8px 0; }
+  .lesson figure { margin:10px auto; max-width:330px; }
+  .lesson figcaption { text-align:center; font-size:13px; color:var(--muted); }
+  .lesson .split { display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:center; }
+  .lesson select { font:inherit; padding:6px; border:1px solid var(--line); border-radius:5px; max-width:100%; background:white; }
+  .table-scroll { overflow-x:auto; max-width:100%; }
+  .note { font-size:13px; color:var(--muted); }
+  .instructions { margin:0 0 16px; padding:12px 16px; }
+  .instructions p { margin:0; font-size:14px; }
+  .matrix { width:100%; }
+  .grid .card { overflow-x:auto; }
+  .lesson .compact-table { max-width:510px; margin:8px auto; }
+  .lesson .set-line { overflow-wrap:anywhere; }
+  .lesson .nav-next { display:flex; justify-content:flex-end; margin-top:12px; }
+  @media(max-width:600px) { .lesson .split { grid-template-columns:1fr; gap:4px; } .tabs button { padding:8px 7px; font-size:13px; } }
+  button:focus-visible, select:focus-visible, a:focus-visible { outline:2px solid var(--orange); outline-offset:2px; }
+  .orders tr:focus-visible { outline:2px solid var(--orange); outline-offset:-2px; }
 </style>
 </head>
 <body>
@@ -105,6 +138,59 @@
 </header>
 
 <main class="wrap">
+  <nav class="tabs" aria-label="Presentation sections" role="tablist">
+    <button id="tab-intro" role="tab" aria-controls="intro" data-tab="intro" class="active" aria-selected="true">Introduction</button>
+    <button id="tab-calculator" role="tab" aria-controls="calculator" data-tab="calculator" aria-selected="false">Calculator</button>
+    <button id="tab-steps" role="tab" aria-controls="steps" data-tab="steps" aria-selected="false">Steps</button>
+    <button id="tab-sources" role="tab" aria-controls="sources" data-tab="sources" aria-selected="false">Sources</button>
+  </nav>
+  <section id="intro" class="lesson" role="tabpanel" aria-labelledby="tab-intro">
+    <article class="card">
+      <h2>The delivery problem</h2>
+      <p>Suppose a truck leaves a warehouse W, delivers goods to customers A, B and C, and returns to the warehouse. Each customer can only receive deliveries during certain hours. A truck arriving early must wait, and a truck arriving late misses the delivery. Similar restrictions occur in industrial pickup and delivery problems. [3]</p>
+      <p>The Traveling Salesman Problem (TSP) asks for the shortest route that visits every location once and returns to the starting point. The Traveling Salesman Problem with Time Windows (TSPTW) adds the delivery restrictions. The goal here is to find a feasible route with the least driving time. [1, 2]</p>
+      <div class="split">
+        <div><h3>1. Represent the network as a graph</h3>
+          <p>Let G = (V, E), where V = {W, A, B, C} is the set of vertices (locations). Each edge, such as (W,A), represents travel between two locations. Every pair is connected, so this is a complete graph K<sub>4</sub> with 4 × 3 / 2 = 6 edges.</p>
+          <p>A Hamilton circuit visits each vertex once and returns to its starting vertex. For example, W → A → B → C → W.</p></div>
+        <figure><svg viewBox="0 0 300 210" role="img" aria-label="Complete graph with warehouse W and customers A, B, C; six labeled travel-time edges">
+          <g stroke="#c9c1bc" stroke-width="1.7" fill="none"><path d="M30 105 L150 25 L270 105 L150 185 Z M30 105 H270 M150 25 V185"/></g>
+          <g fill="#630031"><circle cx="30" cy="105" r="17"/><circle cx="150" cy="25" r="17"/><circle cx="270" cy="105" r="17"/><circle cx="150" cy="185" r="17"/></g>
+          <g fill="white" font-size="14" font-weight="700" text-anchor="middle"><text x="30" y="110">W</text><text x="150" y="30">A</text><text x="270" y="110">B</text><text x="150" y="190">C</text></g>
+          <g font-size="13" font-weight="600" fill="#222" text-anchor="middle"><text x="81" y="55">2</text><text x="219" y="55">4</text><text x="219" y="158">2</text><text x="81" y="158">6</text><text x="95" y="98">5</text><text x="163" y="145">6</text></g>
+        </svg><figcaption>Weighted delivery graph, minutes between locations.</figcaption></figure>
+      </div>
+    </article>
+    <article class="card">
+      <h2>2. Where the travel times come from</h2>
+      <p>The Original preset uses the travel-time matrix and delivery windows from the worked example in my background paper. The Strict and Flexible presets change only the delivery windows. You can also enter your own travel times and windows to model a different network. The presets are worked-example data, rather than measured road or company records.</p>
+      <div class="split"><div class="table-scroll"><table class="list compact-table"><caption>Original travel-time matrix (minutes)</caption><thead><tr><th>From / To</th><th>W</th><th>A</th><th>B</th><th>C</th></tr></thead><tbody><tr><th>W</th><td>0</td><td>2</td><td>5</td><td>6</td></tr><tr><th>A</th><td>2</td><td>0</td><td>4</td><td>6</td></tr><tr><th>B</th><td>5</td><td>4</td><td>0</td><td>2</td></tr><tr><th>C</th><td>6</td><td>6</td><td>2</td><td>0</td></tr></tbody></table></div><div><p>Each entry c<sub>ij</sub> is the travel time from i to j. For this model, times are fixed and equal in both directions.</p><p>In a real network, a road segment's weight could be estimated from distance and speed: 3 miles at 30 mph takes (3/30) × 60 = 6 minutes.</p></div></div>
+      <h3>From roads to a travel-time matrix: shortest paths</h3>
+      <p>If the road network contains intersections, Dijkstra's algorithm can find the shortest travel time from one location to another using nonnegative road weights. Run it from each delivery location to obtain a matrix of shortest travel times.</p>
+      <div class="split"><figure><svg viewBox="0 0 300 140" role="img" aria-label="Road example W to X costs 2, X to A costs 3, direct W to A costs 8. The indirect route costs 5."><path d="M28 100 H272" stroke="#c9c1bc" stroke-width="2"/><path d="M28 100 L150 25 L272 100" stroke="#e5751f" stroke-width="3" fill="none"/><g fill="#630031"><circle cx="28" cy="100" r="16"/><circle cx="150" cy="25" r="16"/><circle cx="272" cy="100" r="16"/></g><g fill="white" font-size="13" font-weight="700" text-anchor="middle"><text x="28" y="105">W</text><text x="150" y="30">X</text><text x="272" y="105">A</text></g><g fill="#222" font-size="13" text-anchor="middle"><text x="80" y="51">2</text><text x="220" y="51">3</text><text x="150" y="119">8</text></g></svg><figcaption>Separate road example: X is an intersection.</figcaption></figure><div><ol><li>Start at W: distance 0. Set other distances to infinity.</li><li>From W, set X = 2 and A = 8.</li><li>Visit X next: update A to min(8, 2 + 3) = 5.</li><li>Shortest travel time W to A is 5 minutes.</li></ol></div></div>
+      <details><summary>Dijkstra's algorithm (pseudocode)</summary><pre>Set distance[source] = 0; all others = infinity
+While unvisited vertices remain:
+    Choose the unvisited vertex u with smallest distance
+    If distance[u] is infinity, stop
+    Mark u as visited
+    For each unvisited neighbor v of u:
+        distance[v] = min(distance[v], distance[u] + weight(u,v))
+Return the distances</pre></details>
+      <p class="note">The calculator takes a completed travel-time matrix as its input. It does not run Dijkstra or calculate distances from maps. Shortest paths between pairs of locations and choosing the best order of all deliveries are different problems.</p>
+    </article>
+    <article class="card">
+      <h2>3. Count the delivery orders and add restrictions</h2>
+      <p>With n customers and the warehouse fixed at the start and end, the Multiplication Principle gives n! delivery orders. Reversing an order can change whether deliveries are on time, so both directions are counted.</p>
+      <div class="formula">3 customers: 3 × 2 × 1 = 6 orders<br>U = {ABC, ACB, BAC, BCA, CAB, CBA}</div>
+      <p>For 10 customers, the same calculation gives 10! = 3,628,800 orders. This is why eliminating impossible arrangements early can help.</p>
+      <div class="split"><div><h3>Time windows</h3><p>Let [a<sub>i</sub>, b<sub>i</sub>] be the earliest and latest times a delivery may begin. We start at time 0, allow waiting, and assume unloading takes no additional time. The endpoints are included. Times are minutes after departure; the small example makes the arithmetic easy to follow.</p></div><table class="list compact-table"><caption>Original delivery windows</caption><thead><tr><th>Customer</th><th>Opens</th><th>Closes</th></tr></thead><tbody><tr><th>A</th><td>2</td><td>5</td></tr><tr><th>B</th><td>11</td><td>15</td></tr><tr><th>C</th><td>6</td><td>8</td></tr></tbody></table></div>
+      <p><b>How we solve it:</b> exhaustive enumeration checks every complete delivery order. Early elimination checks each partial order and stops extending it if a delivery is already too late. Both find the same minimum feasible driving cost. [1, 2]</p>
+      <p>Try the calculator, then open Steps to follow the actual calculations and both algorithms for your chosen inputs.</p>
+      <div class="nav-next"><button class="primary" data-go="calculator">Open calculator →</button></div>
+    </article>
+  </section>
+  <section id="calculator" role="tabpanel" aria-labelledby="tab-calculator" hidden>
+  <div class="card instructions"><p><b>Try it:</b> Choose Original, Strict or Flexible, or edit the windows and matrix (2–6 customers). Click <b>Find best route</b>. Select any order in the table to see its schedule, or play the search tree. Open <button class="link" data-go="steps">Steps</button> to see the calculations for your inputs. W is the warehouse; all times are minutes.</p></div>
   <div class="grid">
     <!-- Inputs -->
     <section class="card">
@@ -124,6 +210,7 @@
 
       <h2>Travel times (minutes)</h2>
       <table class="matrix" id="matrix"></table>
+      <p class="note">Rows are starting locations; columns are destinations. Editing one direction updates the reverse direction.</p>
 
       <p class="error" id="error" hidden></p>
       <button class="primary" id="solve">Find best route</button>
@@ -140,7 +227,8 @@
     </section>
 
     <section class="card">
-      <h2>Search steps</h2>
+      <h2>Search steps · Early elimination</h2>
+      <p class="note">Green: on time. Red: late. Gray: not explored yet or skipped. Play to follow the search from the beginning.</p>
       <div class="controls">
         <button class="play" id="play">Play</button>
         <button id="next">Next</button>
@@ -151,6 +239,22 @@
       <p class="counts" id="pruneCount"></p>
     </section>
   </div>
+  <div class="card" style="margin-top:16px"><h2>Compare the two solution methods</h2><div id="comparison"></div><button class="link" data-go="steps">See how these numbers were calculated →</button></div>
+  </section>
+  <section id="steps" class="lesson" role="tabpanel" aria-labelledby="tab-steps" hidden>
+    <div id="steps-content"></div>
+    <div class="nav-next"><button class="primary" data-go="sources">View sources →</button></div>
+  </section>
+  <section id="sources" class="lesson" role="tabpanel" aria-labelledby="tab-sources" hidden>
+    <article class="card">
+      <h2>Academic sources</h2>
+      <ol>
+        <li><p><b>Y. Dumas, J. Desrosiers, E. Gélinas and M. M. Solomon (1995).</b> <i>An Optimal Algorithm for the Traveling Salesman Problem with Time Windows.</i> Operations Research, 43(2), 367–371. <a href="https://doi.org/10.1287/opre.43.2.367" target="_blank" rel="noopener">Read paper</a>.</p></li>
+        <li><p><b>H.-B. Ban and D.-H. Pham (2023).</b> <i>Solving optimization problems simultaneously: the variants of the traveling salesman problem with time windows using multifactorial evolutionary algorithm.</i> PeerJ Computer Science, 9:e1192. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10280250/" target="_blank" rel="noopener">Read paper</a>.</p></li>
+        <li><p><b>P. T. Anh, A. Gunawan, V. F. Yu and T. C. Chau (2022).</b> <i>Pickup and Multi-Delivery Problem with Time Windows.</i> IEEE IEEM, 571–575. <a href="https://ink.library.smu.edu.sg/sis_research/7552/" target="_blank" rel="noopener">Read paper</a>.</p></li>
+      </ol>
+    </article>
+  </section>
 </main>
 
 <script>
@@ -175,6 +279,9 @@ const EXAMPLES = {
 let problem = null;     // { windows: [[open, close], ...], times: matrix with W at index 0 }
 let result = null;      // output of solve()
 let viewedOrder = null; // order shown on the graph (null = best)
+let dirty = false;
+let activeTab = "intro";
+let stepRouteKey = null;
 
 const $ = (selector) => document.querySelector(selector);
 const vertexName = (v) => (v === 0 ? "W" : NAMES[v - 1]);
@@ -236,12 +343,13 @@ function solve() {
 function earlyElimination() {
   const n = problem.windows.length;
   const steps = [];
-  let built = 0, skipped = 0;
-  const extend = (prefix, time, at) => {
+  let built = 0, skipped = 0, feasibleCount = 0, best = null;
+  const extend = (prefix, time, at, driving) => {
     for (let c = 0; c < n; c++) {
       if (prefix.includes(c)) continue;
       const order = [...prefix, c];
-      const arrive = time + problem.times[at][c + 1];
+      const travel = problem.times[at][c + 1];
+      const arrive = time + travel;
       const [open, close] = problem.windows[c];
       const start = Math.max(arrive, open);
       const onTime = start <= close;
@@ -250,11 +358,17 @@ function earlyElimination() {
       if (complete) built++;
       skipped += cut;
       steps.push({ order, arrive, start, close, onTime, complete, cut, built, skipped });
-      if (onTime && !complete) extend(order, start, c + 1);
+      if (onTime && complete) {
+        feasibleCount++;
+        const back = problem.times[c + 1][0];
+        const route = { order, driving: driving + travel + back, total: start + back };
+        if (isBetter(route, best)) best = route;
+      }
+      if (onTime && !complete) extend(order, start, c + 1, driving + travel);
     }
   };
-  extend([], 0, 0);
-  return { steps, built, skipped };
+  extend([], 0, 0, 0);
+  return { steps, built, skipped, feasibleCount, best };
 }
 
 /* ---------- Inputs ---------- */
@@ -275,8 +389,8 @@ function renderInputs() {
   $("#customers").innerHTML = problem.windows.map(([open, close], c) => `
     <tr>
       <td><b>${NAMES[c]}</b></td>
-      <td><input type="number" min="0" data-window="${c},0" value="${open}"></td>
-      <td><input type="number" min="0" data-window="${c},1" value="${close}"></td>
+      <td><input type="number" min="0" aria-label="Customer ${NAMES[c]} opens" data-window="${c},0" value="${open}"></td>
+      <td><input type="number" min="0" aria-label="Customer ${NAMES[c]} closes" data-window="${c},1" value="${close}"></td>
       <td>${n > 2 ? `<button class="remove" data-remove="${c}" title="Remove">×</button>` : ""}</td>
     </tr>`).join("");
   $("#add").disabled = n >= MAX_CUSTOMERS;
@@ -287,7 +401,7 @@ function renderInputs() {
     for (let c = 0; c <= n; c++) {
       html += r === c
         ? `<td class="diag">0</td>`
-        : `<td><input type="number" min="0" data-time="${r},${c}" value="${problem.times[r][c]}"></td>`;
+        : `<td><input type="number" min="0" aria-label="Travel time ${vertexName(r)} to ${vertexName(c)}" data-time="${r},${c}" value="${problem.times[r][c]}"></td>`;
     }
     html += "</tr>";
   }
@@ -330,11 +444,17 @@ function run() {
   $("#solve").disabled = errors.length > 0;
   if (errors.length) return;
   result = solve();
+  dirty = false;
   viewedOrder = null;
+  stepRouteKey = null;
   $("#results").classList.remove("stale");
   renderResults();
   renderOrders();
   resetSearch();
+  renderComparison();
+  renderLessonSteps();
+  $("#play").disabled = false;
+  $("#next").disabled = false;
 }
 
 function viewedRoute() {
@@ -348,13 +468,13 @@ function renderResults() {
   const isBest = best && route === best;
 
   $("#results").innerHTML = `
-    <div class="label">Best route</div>
+    <div class="label">Best route (minimum driving time)</div>
     <div class="route ${best ? "" : "none"}">${best ? routeName(best.order) : "No feasible route"}</div>
     <div class="stats">
-      <div class="stat"><b>${best ? best.driving : "–"}</b><span>min driving</span></div>
-      <div class="stat"><b>${best ? best.waiting : "–"}</b><span>min waiting</span></div>
-      <div class="stat"><b>${best ? best.total : "–"}</b><span>min total trip</span></div>
-      <div class="stat"><b>${feasibleCount} / ${all.length}</b><span>orders feasible (${n}! = ${all.length})</span></div>
+      <div class="stat"><b>${best ? best.driving : "–"}</b><span>driving (min)</span></div>
+      <div class="stat"><b>${best ? best.waiting : "–"}</b><span>waiting (min)</span></div>
+      <div class="stat"><b>${best ? best.total : "–"}</b><span>total trip (min)</span></div>
+      <div class="stat"><b>${feasibleCount} / ${all.length}</b><span>orders feasible (${(100*feasibleCount/all.length).toFixed(2)}%)</span></div>
     </div>
     <p class="viewing">
       ${isBest ? "Showing the best route" : `Showing ${orderName(route.order)}: <span class="${route.feasible ? "ok" : "bad"}">${route.feasible ? "feasible" : "late at " + route.late.join(", ")}</span>`}
@@ -372,7 +492,7 @@ function renderResults() {
     </table>`;
   drawGraph(route);
   const showBest = $("#showBest");
-  if (showBest) showBest.onclick = () => { viewedOrder = null; renderResults(); renderOrders(); };
+  if (showBest) showBest.onclick = () => { if(dirty) return; viewedOrder = null; stepRouteKey=null; renderResults(); renderOrders(); renderLessonSteps(); };
 }
 
 function drawGraph(route) {
@@ -397,8 +517,9 @@ function drawGraph(route) {
   for (let k = 0; k + 1 < path.length; k++) {
     const [x1, y1] = points[path[k]], [x2, y2] = points[path[k + 1]];
     const delay = (2.4 * (k + 0.5)) / (path.length - 1);
-    svg += `<g class="fade" style="animation-delay:${delay}s"><circle cx="${(x1 + x2) / 2}" cy="${(y1 + y2) / 2}" r="11" fill="#e5751f"/>
-      <text x="${(x1 + x2) / 2}" y="${(y1 + y2) / 2 + 4}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">${problem.times[path[k]][path[k + 1]]}</text></g>`;
+    const lx = x1 + (x2 - x1) * 0.40, ly = y1 + (y2 - y1) * 0.40;
+    svg += `<g class="fade" style="animation-delay:${delay}s"><circle cx="${lx}" cy="${ly}" r="11" fill="#e5751f"/>
+      <text x="${lx}" y="${ly + 4}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">${problem.times[path[k]][path[k + 1]]}</text></g>`;
   }
   // truck moving along the route (drawn under the vertices)
   svg += `<circle r="6" fill="#e5751f" stroke="#fff" stroke-width="2"><animateMotion dur="2.4s" fill="freeze" begin="indefinite" path="${d}" keyPoints="0;1" keyTimes="0;1" calcMode="spline" keySplines="0.42 0 0.58 1"/></circle>`;
@@ -409,7 +530,7 @@ function drawGraph(route) {
       <text x="${x}" y="${y + 5}" text-anchor="middle" font-size="15" font-weight="700" fill="${v === 0 ? "#fff" : late ? "#c62828" : "#630031"}">${vertexName(v)}</text>`;
   });
   $("#graph").innerHTML = svg;
-  $("#graph animateMotion").beginElement();
+  $("#graph animateMotion")?.beginElement?.();
 }
 
 function renderOrders() {
@@ -417,7 +538,7 @@ function renderOrders() {
   $("#orders").innerHTML = `
     <thead><tr><th>Order</th><th>Driving</th><th>Total</th><th>Result</th></tr></thead>
     <tbody>${result.all.map((route) => `
-      <tr data-order="${route.order.join()}" class="${route === current ? "selected" : ""}">
+      <tr tabindex="0" data-order="${route.order.join()}" class="${route === current ? "selected" : ""}">
         <td><b>${orderName(route.order)}</b>${route === result.best ? '<span class="tag">BEST</span>' : ""}</td>
         <td>${route.driving}</td><td>${route.total}</td>
         <td class="${route.feasible ? "ok" : "bad"}">${route.feasible ? "Feasible" : "Late at " + route.late.join(", ")}</td>
@@ -487,6 +608,7 @@ function stopPlaying() {
 }
 
 function play() {
+  if (dirty) return;
   if (timer) return stopPlaying();
   const total = result.search.steps.length;
   if (stepIndex >= total - 1) stepIndex = -1;
@@ -517,14 +639,20 @@ document.addEventListener("input", (e) => {
     $("#error").hidden = errors.length === 0;
     $("#error").textContent = errors.join(" ");
     $("#solve").disabled = errors.length > 0;
+    dirty = true;
+    stopPlaying();
+    $("#play").disabled = true;
+    $("#next").disabled = true;
     $("#results").classList.add("stale");
+    renderComparison();
+    renderLessonSteps();
   }
 });
 
 $("#customers").addEventListener("click", (e) => {
   const button = e.target.closest("[data-remove]");
   if (!button) return;
-  readInputs();
+  if (readInputs().length) return;
   const c = Number(button.dataset.remove);
   problem.windows.splice(c, 1);
   problem.times.splice(c + 1, 1);
@@ -535,7 +663,7 @@ $("#customers").addEventListener("click", (e) => {
 });
 
 $("#add").addEventListener("click", () => {
-  readInputs();
+  if (readInputs().length) return;
   const n = problem.windows.length;
   problem.windows.push([0, 30]);
   problem.times.forEach((row) => row.push(5));
@@ -549,19 +677,131 @@ $("#solve").addEventListener("click", run);
 
 $("#orders").addEventListener("click", (e) => {
   const row = e.target.closest("[data-order]");
-  if (!row) return;
+  if (!row || dirty) return;
   viewedOrder = row.dataset.order.split(",").map(Number);
   renderResults();
   renderOrders();
+  stepRouteKey = viewedOrder.join();
+  renderLessonSteps();
 });
+$("#orders").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { const row=e.target.closest("[data-order]"); if(row){e.preventDefault();row.click();} } });
 
 $("#play").addEventListener("click", play);
 $("#next").addEventListener("click", () => {
+  if (dirty) return;
   stopPlaying();
   stepIndex = (stepIndex + 1) % result.search.steps.length;
   renderStep();
 });
 
+/* ---------- Presentation ---------- */
+function showTab(name) {
+  if (!['intro','calculator','steps','sources'].includes(name)) return;
+  activeTab = name;
+  document.querySelectorAll('[data-tab]').forEach(b => {
+    const on = b.dataset.tab === name;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', String(on));
+  });
+  for (const id of ['intro','calculator','steps','sources']) $('#'+id).hidden = id !== name;
+  if (name !== 'calculator') stopPlaying();
+  if (name === 'steps') renderLessonSteps();
+  if (name === 'calculator' && !dirty) drawGraph(viewedRoute());
+  window.scrollTo(0,0);
+}
+document.addEventListener('click', e => {
+  const btn = e.target.closest('[data-tab],[data-go]');
+  if (btn) showTab(btn.dataset.tab || btn.dataset.go);
+});
+function comparisonHTML() {
+  if (dirty) return '<p>Inputs changed. Click Find best route to update the comparison.</p>';
+  const {all,best,feasibleCount,search} = result;
+  const agree = feasibleCount===search.feasibleCount && (best?.driving ?? null)===(search.best?.driving ?? null) && (best?.total ?? null)===(search.best?.total ?? null);
+  return `<p>When you click Find best route, the calculator runs both methods on the same matrix and delivery windows.</p>
+    <p><b>Exhaustive enumeration:</b> generates every permutation and calculates the full schedule for each, even after a missed window. This produces the All possible orders table, the selectable route schedules and the violation sets used in Steps.</p>
+    <p><b>Early elimination:</b> independently builds a route one customer at a time, keeping its current time and driving cost. If a delivery starts too late, it skips every extension of that prefix. For each feasible complete order, it adds the return to W and compares the driving cost with its own best result. This search supplies the interactive tree.</p>
+    <div class="table-scroll"><table class="list"><thead><tr><th>Measurement</th><th>Exhaustive enumeration</th><th>Early elimination</th></tr></thead><tbody>
+    <tr><td>Possible complete orders</td><td>${all.length}</td><td>${all.length}</td></tr>
+    <tr><td>Complete orders reached</td><td>${all.length}</td><td>${search.built}</td></tr>
+    <tr><td>Complete orders skipped early</td><td>0</td><td>${search.skipped}</td></tr>
+    <tr><td>Customer time-window checks</td><td>${all.reduce((sum,r)=>sum+r.stops.length,0)}</td><td>${search.steps.length}</td></tr>
+    <tr><td>Feasible orders</td><td>${feasibleCount}</td><td>${search.feasibleCount}</td></tr>
+    <tr><td>Best delivery order</td><td>${best?orderName(best.order):'None'}</td><td>${search.best?orderName(search.best.order):'None'}</td></tr>
+    <tr><td>Minimum driving cost (min)</td><td>${best?.driving ?? 'None'}</td><td>${search.best?.driving ?? 'None'}</td></tr></tbody></table></div>
+    <p class="${agree?'ok':'bad'}">${agree?'Both methods agree.':'Methods disagree; check inputs.'}</p><p class="note">Reached means the complete order was constructed, even if its final stop was late. Skipped means an earlier stop made the entire remaining branch infeasible. ${search.built} + ${search.skipped} = ${all.length}. Each customer-window check calculates an arrival and earliest delivery time. Both methods minimize driving time and use total duration to break ties. The calculator still runs exhaustive enumeration to display all routes, so these counts compare the two searches, not the overall page runtime.</p><p class="note">Our implementation uses the feasibility-elimination idea from Dumas et al. [1] with a simpler permutation search. It does not implement their full dynamic programming algorithm. Inclusion-Exclusion checks the count in Steps; it is not the route-search algorithm.</p>`;
+}
+function renderComparison() { $('#comparison').innerHTML = comparisonHTML(); }
+const choose = (n,k) => k>n||k<0?0:factorial(n)/(factorial(k)*factorial(n-k));
+function renderLessonSteps() {
+  const el = $('#steps-content');
+  if (dirty) { el.innerHTML='<article class="card"><h2>Update your calculation</h2><p>The inputs have changed. Run the calculator again to see the updated steps.</p><button class="primary" data-go="calculator">Back to calculator</button></article>'; return; }
+  const {all,best,feasibleCount,search} = result;
+  const n = problem.windows.length, total=all.length, names=NAMES.slice(0,n).split('');
+  const route=all.find(r=>r.order.join()===stepRouteKey) || best || all[0];
+  const graphSize=n+1, edges=choose(graphSize,2);
+  const noWindowMin=Math.min(...all.map(r=>r.driving));
+  const shortest=all.filter(r=>r.driving===noWindowMin);
+  const costTable=n<=3?`<table class="list compact-table"><thead><tr><th>Order</th><th>Edge weights added</th><th>Driving (min)</th></tr></thead><tbody>${all.map(r=>{const path=[0,...r.order.map(c=>c+1),0];return `<tr><td>${orderName(r.order)}</td><td>${path.slice(1).map((v,i)=>problem.times[path[i]][v]).join(' + ')}</td><td>${r.driving}</td></tr>`}).join('')}</tbody></table>`:'';
+  const shortestText=shortest.slice(0,6).map(r=>orderName(r.order)).join(', ')+(shortest.length>6?`, and ${shortest.length-6} more`:'');
+  const matrix=`<table class="list compact-table"><thead><tr><th>From / To</th>${['W',...names].map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${problem.times.map((r,i)=>`<tr><th>${vertexName(i)}</th>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  const windows=`<table class="list compact-table"><thead><tr><th>Customer</th><th>Earliest</th><th>Latest</th></tr></thead><tbody>${problem.windows.map((w,i)=>`<tr><th>${names[i]}</th><td>${w[0]}</td><td>${w[1]}</td></tr>`).join('')}</tbody></table>`;
+  const path=[0,...route.order.map(c=>c+1),0];
+  const weights=path.slice(1).map((v,i)=>problem.times[path[i]][v]);
+  const scheduleRows=route.stops.map((st,i)=>{const prev=i?route.stops[i-1].start:0;const name=NAMES[st.customer];return `<tr><th>${name}</th><td>${prev} + ${weights[i]} = ${st.arrive}</td><td>max(${st.arrive}, ${st.open}) = ${st.start}</td><td>${st.start} − ${st.arrive} = ${st.wait}</td><td class="${st.onTime?'ok':'bad'}">${st.start} ${st.onTime?'≤':'>'} ${st.close}</td></tr>`;}).join('');
+  const sets=names.map((name,i)=>all.filter(r=>r.late.includes(name)));
+  const S=Array.from({length:n},(_,i)=>all.reduce((sum,r)=>sum+choose(r.late.length,i+1),0));
+  const ieTerms=S.map((x,i)=>(i%2?' + ':' − ')+x).join('');
+  const small=n<=3;
+  let setDetails='';
+  if(small){
+    setDetails=sets.map((set,i)=>`<p class="set-line">A<sub>${i+1}</sub> = {${set.map(r=>orderName(r.order)).join(', ')}} (${set.length})</p>`).join('');
+    setDetails+=`<p>S<sub>1</sub> = ${sets.map(a=>a.length).join(' + ')} = ${S[0]}</p>`;
+    const pair=[];for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const both=sets[i].filter(r=>sets[j].includes(r));pair.push(both.length);setDetails+=`<p class="set-line">A<sub>${i+1}</sub> ∩ A<sub>${j+1}</sub> = ${both.length?'{'+both.map(r=>orderName(r.order)).join(', ')+'}':'∅'} (${both.length})</p>`;}
+    setDetails+=`<p>S<sub>2</sub> = ${pair.join(' + ')} = ${S[1]}</p>`;
+    if(n===3){const triple=sets[0].filter(r=>sets[1].includes(r)&&sets[2].includes(r));setDetails+=`<p>A<sub>1</sub> ∩ A<sub>2</sub> ∩ A<sub>3</sub> = ${triple.length?'{'+triple.map(r=>orderName(r.order)).join(', ')+'}':'∅'}, so S<sub>3</sub> = ${S[2]}.</p>`;}
+  }else{
+    setDetails=`<p>${sets.map((set,i)=>`|A<sub>${i+1}</sub>| = ${set.length}`).join(', ')}</p><p>For more customers, we can calculate S<sub>k</sub> without listing every intersection. An order violating v windows belongs to C(v,k) different k-set intersections. Sum this over all orders.</p><p>${S.map((x,i)=>`S<sub>${i+1}</sub> = ${x}`).join(', ')}</p>`;
+  }
+  const cut=search.steps.find(st=>st.cut>0);
+  const cutText=cut?`<p>In this run, consider the partial order <b>${orderName(cut.order)}</b>. ${NAMES[cut.order.at(-1)]} would start at ${cut.start}, but closes at ${cut.close}. Since ${cut.start} &gt; ${cut.close}, every extension is infeasible.</p><div class="formula">(${n} − ${cut.order.length})! = ${cut.cut} complete order${cut.cut===1?'':'s'} skipped.</div>`:'<p>For these inputs, no incomplete branch violates a window. No complete orders are skipped early, although the algorithm still checks every prefix.</p>';
+  const cuts=search.steps.filter(st=>st.cut>0);
+  const cutList=cuts.length&&cuts.length<=12?`<div class="table-scroll"><table class="list"><thead><tr><th>Rejected prefix</th><th>Delivery begins</th><th>Closes</th><th>Orders skipped</th></tr></thead><tbody>${cuts.map(st=>`<tr><td>${orderName(st.order)}</td><td>${st.start}</td><td>${st.close}</td><td>(${n} − ${st.order.length})! = ${st.cut}</td></tr>`).join('')}</tbody></table></div>`:'';
+  el.innerHTML=`
+  <article class="card"><h2>Step 1. Set up the delivery problem</h2><p>These are the values from your last calculation. There are ${n} customers and one warehouse, so G has ${graphSize} vertices and ${graphSize} × ${n} / 2 = ${edges} edges.</p><div class="split"><div class="table-scroll">${matrix}</div>${windows}</div><p class="note">Departure is time 0. Waiting is allowed; unloading takes zero time. We minimize total driving time and use total trip duration to break ties.</p><button class="link" data-go="calculator">Change inputs</button></article>
+  <article class="card"><h2>Step 2. Count the possible routes</h2><p>By the Multiplication Principle, we choose the first customer in ${n} ways, then the next in ${n-1} ways, until all customers have been visited.</p><div class="formula">${Array.from({length:n},(_,i)=>n-i).join(' × ')} = ${n}! = <b>${total.toLocaleString()} orders</b></div>${n<=3?`<p>U = {${all.map(r=>orderName(r.order)).join(', ')}}</p>`:'<p>U is the set of all '+total+' customer permutations. See the calculator for the full list.</p>'}<h3>Ignore time windows for a moment</h3><p>The total driving cost is the sum of the edge weights, including the return to W. Without time windows, the minimum cost is <b>${noWindowMin} minutes</b> (order${shortest.length===1?'':'s'} ${shortestText}). A shortest order can still miss a delivery.</p>${costTable}</article>
+  <article class="card"><h2>Step 3. Check a route against its time windows</h2><p>Choose an order to see each calculation. t<sub>i</sub> is the arrival time; T<sub>i</sub> is the earliest time service can begin. [2]</p><div class="formula">T<sub>i</sub> = max(t<sub>i</sub>, a<sub>i</sub>)<br>Waiting = T<sub>i</sub> − t<sub>i</sub><br>Arrival at next stop: t<sub>j</sub> = T<sub>i</sub> + c<sub>ij</sub><br>On time if T<sub>i</sub> ≤ b<sub>i</sub>.</div><p><label for="step-order"><b>Delivery order: </b></label><select id="step-order">${all.map(r=>`<option value="${r.order.join()}" ${r===route?'selected':''}>${orderName(r.order)} — ${r.feasible?'feasible':'late at '+r.late.join(', ')}${r===best?' (best)':''}</option>`).join('')}</select></p><p><b>${routeName(route.order)}</b></p><div class="table-scroll"><table class="list"><thead><tr><th>Stop</th><th>Arrival t</th><th>Service starts T</th><th>Waiting</th><th>Check closing time</th></tr></thead><tbody>${scheduleRows}</tbody></table></div><p>Return to W: ${route.stops.at(-1).start} + ${weights.at(-1)} = ${route.total} minutes.</p><div class="formula">Driving = ${weights.join(' + ')} = ${route.driving} min<br>Waiting = ${route.stops.map(st=>st.wait).join(' + ')} = ${route.waiting} min<br>Trip duration = ${route.driving} + ${route.waiting} = ${route.total} min</div><p class="${route.feasible?'ok':'bad'}">${route.feasible?'All deliveries are on time. This order is feasible.':'This order is infeasible: late at '+route.late.join(', ')+'.'}</p>${route.feasible?'':'<p class="note">We continue the schedule after a missed window only to identify all violations. This is not a valid delivery trip.</p>'}<p>${best?`The best feasible order is <b>${routeName(best.order)}</b>, with ${best.driving} minutes driving and ${best.total} minutes total duration.`:'No order satisfies all time windows.'}</p></article>
+  <article class="card"><h2>Step 4. Count feasible orders using Inclusion-Exclusion</h2><p>Let U contain all ${total} orders. Let A<sub>i</sub> be the set of orders violating customer i's window, where ${names.map((x,i)=>`A<sub>${i+1}</sub> refers to ${x}`).join(', ')}. Some orders violate multiple windows, so adding the sizes of these sets would count them more than once.</p>${setDetails}<p>Let S<sub>k</sub> be the sum of the sizes of all k-set intersections. The feasible set F is the complement of the union of the violation sets.</p><div class="formula">|F| = |U| ${S.map((x,i)=>(i%2?' + ':' − ')+`S<sub>${i+1}</sub>`).join('')}<br>= ${total}${ieTerms} = <b>${feasibleCount}</b></div><p>If each order is selected uniformly at random, the probability that it is feasible is</p><div class="formula">P(F) = |F| / |U| = ${feasibleCount} / ${total} ≈ <b>${(100*feasibleCount/total).toFixed(2)}%</b>.</div><p class="note">This is a probability over possible orders, not the probability of a real truck missing an appointment. The calculator counts feasible orders directly; Inclusion-Exclusion explains and checks the count.</p></article>
+  <article class="card"><h2>Step 5. Develop and compare our algorithms</h2><p>The input is the matrix, the customer windows and the number of customers. Both methods find the same optimal feasible route, but they do not have to construct the same number of complete orders.</p><h3>Method 1: Exhaustive enumeration</h3><pre>Generate every permutation of the customers
+For each order:
+    Start at W, time = 0, driving cost = 0
+    For each customer i in the order:
+        arrival = time + travel time to i
+        time = max(arrival, opening time of i)
+        Record whether time &gt; closing time of i
+        Add travel time to driving cost
+    Add return travel time to W
+    If every delivery is on time:
+        Count the order and compare its driving cost
+Return the feasible count and the best feasible route</pre><p>All ${total} complete orders are scheduled, including invalid orders, so we can show every violation and the full table.</p><h3>Method 2: Early elimination (pruning)</h3><p>Build a delivery order one customer at a time, as in the search tree. At each step we calculate the earliest possible delivery time. If that time is already too late, waiting longer or changing the remaining order cannot fix it. [1]</p><pre>Search(prefix, current location, time, driving cost):
+    For each unvisited customer i:
+        arrival = time + travel time to i
+        start = max(arrival, opening time of i)
+        next = prefix followed by i
+        next cost = driving cost + travel time to i
+        If next is a complete order, count it as reached
+        If start &gt; closing time of i:
+            If next is incomplete, skip (n − length(next))! orders
+            Continue to the next choice
+        If next is complete:
+            Count it as feasible
+            cost = next cost + travel time from i to W
+            Compare cost with the best
+        Otherwise:
+            Search(next, i, start, next cost)
+Start with an empty prefix at W, time 0, cost 0</pre><p>For a rejected prefix of length k, there are n − k customers left. By M.P., (n − k)! different complete orders extend that prefix. We skip them together, without checking their remaining stops. For example, if there are five customers and AB is already late, the three remaining customers can be arranged in 3! = 6 ways. All six extensions are invalid.</p>${cutText}${cutList}<p>We stop only when a prefix violates a time window. Every feasible complete route is still explored. This is why pruning preserves the exact answer under our assumptions.</p><button class="link" data-go="calculator">View and play the search tree →</button><h3>Comparison for your inputs</h3>${comparisonHTML()}</article>
+  <article class="card"><h2>Try changing the restrictions</h2><p>In the Original, Strict and Flexible presets, the travel matrix stays the same. Only the windows change. Tightening a window can remove feasible orders; widening it cannot remove an already feasible order. Compare the results in the calculator. This is a small demonstration of the feasibility-elimination idea in Dumas et al., not a reproduction of their full dynamic programming algorithm.</p><button class="link" data-go="calculator">Try another example →</button></article>`;
+  $('#step-order').addEventListener('change',e=>{stepRouteKey=e.target.value;renderLessonSteps();$('#step-order').focus({preventScroll:true});});
+}
 loadExample("original");
 </script>
 </body>
